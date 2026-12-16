@@ -1,0 +1,85 @@
+name: Build, unit tests and E2E
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/finalIsa
+      SPRING_DATASOURCE_USERNAME: finalIsa
+      SPRING_DATASOURCE_PASSWORD: ci-password
+      JHIPSTER_SECURITY_AUTHENTICATION_JWT_BASE64_SECRET: ZmluYWwtaXNhLWNpLW9ubHktc2VjcmV0LXJlcGxhY2UtaW4tcHJvZHVjdGlvbi1tdXN0LWJlLWxvbmcgZW5vdWdoLWZvci1oczUxMg==
+      SPRING_DOCKER_COMPOSE_ENABLED: 'false'
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_DB: finalIsa
+          POSTGRES_USER: finalIsa
+          POSTGRES_PASSWORD: ci-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U finalIsa -d finalIsa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium and browser system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Lint and frontend unit tests
+        run: npm run lint && npm run test:unit
+      - name: Backend unit and integration tests, JaCoCo
+        run: ./mvnw -B -ntp -Dskip.installnodenpm -Dskip.npm verify
+      - name: Build production PWA and executable JAR
+        run: npm run build && ./mvnw -B -ntp -Pprod -DskipTests -Dskip.installnodenpm -Dskip.npm package
+      - name: Start application
+        run: |
+          java -jar target/final-isa-*.jar --spring.profiles.active=prod > target/application.log 2>&1 &
+          echo $! > target/application.pid
+          npx wait-on --timeout 180000 http-get://127.0.0.1:8080/management/health
+      - name: Cypress E2E
+        run: xvfb-run -a npm run e2e:cypress:demo
+      - name: Playwright E2E and PWA offline verification
+        run: npm run e2e:playwright
+      - name: Validate Docker image build
+        run: docker build --target runtime -t final-isa:ci .
+      - name: Upload reports and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-reports
+          path: |
+            target/surefire-reports
+            target/failsafe-reports
+            target/site/jacoco*
+            target/test-results
+            target/cypress
+            target/playwright
+            target/application.log
+            coverage
+          retention-days: 7

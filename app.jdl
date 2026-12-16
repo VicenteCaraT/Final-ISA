@@ -1,0 +1,40 @@
+application {
+  config {
+    baseName finalIsa
+    packageName ar.edu.um.finalisa
+    applicationType monolith
+    authenticationType jwt
+    buildTool maven
+    clientFramework angular
+    prodDatabaseType postgresql
+    devDatabaseType postgresql
+    cacheProvider no
+    enableHibernateCache false
+    enableTranslation true
+    nativeLanguage es
+    languages [es, en]
+    testFrameworks [cypress]
+  }
+  entities *
+}
+
+entity Project {
+  name String required maxlength(100)
+  description String maxlength(2000)
+}
+
+entity Task {
+  title String required maxlength(150)
+  description String maxlength(2000)
+  status TaskStatus required
+}
+
+enum TaskStatus {
+  PENDIENTE, EN_CURSO, HECHA
+}
+
+relationship ManyToOne {
+  Task{project(name) required} to Project
+}
+
+service * with serviceClass

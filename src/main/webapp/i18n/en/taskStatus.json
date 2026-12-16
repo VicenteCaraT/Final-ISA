@@ -1,0 +1,10 @@
+{
+  "finalIsaApp": {
+    "TaskStatus": {
+      "null": "",
+      "PENDIENTE": "PENDIENTE",
+      "EN_CURSO": "EN_CURSO",
+      "HECHA": "HECHA"
+    }
+  }
+}

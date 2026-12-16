@@ -1,0 +1,25 @@
+{
+  "finalIsaApp": {
+    "project": {
+      "home": {
+        "title": "Proyectos",
+        "refreshListLabel": "Refrescar lista",
+        "createLabel": "Crear proyecto",
+        "createOrEditLabel": "Crear o editar proyecto",
+        "notFound": "No hay proyectos"
+      },
+      "created": "Proyecto creado con el identificador {{ param }}",
+      "updated": "Proyecto actualizado con el identificador {{ param }}",
+      "deleted": "Proyecto eliminado con el identificador {{ param }}",
+      "delete": {
+        "question": "¿Seguro que querés eliminar el proyecto {{ id }}?"
+      },
+      "detail": {
+        "title": "Proyecto"
+      },
+      "id": "ID",
+      "name": "Nombre",
+      "description": "Descripción"
+    }
+  }
+}

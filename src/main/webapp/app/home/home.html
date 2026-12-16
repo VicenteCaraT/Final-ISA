@@ -1,0 +1,22 @@
+<div class="row justify-content-center py-4">
+  <div class="col-lg-9">
+    <p class="text-uppercase text-muted">Final ISA · JHipster</p>
+    <h1 class="display-5">Proyectos y tareas</h1>
+    <p class="lead">Organizá tus proyectos y seguí el avance de cada tarea.</p>
+    @if (account(); as accountRef) {
+      <div class="alert alert-success">
+        <span id="home-logged-message" jhiTranslate="home.logged.message" [translateValues]="{ username: accountRef.login }">
+          Está conectado como &quot;{{ accountRef.login }}&quot;.
+        </span>
+      </div>
+      <div class="d-flex gap-3 mt-4">
+        <a class="btn btn-primary" routerLink="/project">Ver proyectos</a>
+        <a class="btn btn-outline-primary" routerLink="/task">Ver tareas</a>
+      </div>
+      <p class="text-muted mt-4">Creá un proyecto, agregá una tarea y actualizá su estado: pendiente, en curso o hecha.</p>
+    } @else {
+      <button type="button" class="btn btn-primary my-3" (click)="login()">Iniciar sesión</button>
+      <p class="text-muted">Demostración local: usuario <code>admin</code>, contraseña <code>admin</code>.</p>
+    }
+  </div>
+</div>

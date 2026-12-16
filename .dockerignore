@@ -1,0 +1,7 @@
+.git
+node_modules
+target
+coverage
+.env
+playwright-report
+test-results
