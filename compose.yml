@@ -1,0 +1,107 @@
+name: final-isa
+
+services:
+  postgresql:
+    image: postgres:18.6
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-finalIsa}
+      POSTGRES_USER: ${POSTGRES_USER:-finalIsa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-password}
+    ports:
+      - '127.0.0.1:${DB_PORT:-5433}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    image: final-isa:local
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgresql:5432/${POSTGRES_DB:-finalIsa}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-finalIsa}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-password}
+      JHIPSTER_SECURITY_AUTHENTICATION_JWT_BASE64_SECRET: ${JWT_SECRET:?Copiar .env.example a .env y configurar JWT_SECRET}
+      JHIPSTER_LOGGING_USE_JSON_FORMAT: 'true'
+      JHIPSTER_LOGGING_LOGSTASH_ENABLED: ${LOGSTASH_ENABLED:-false}
+      JHIPSTER_LOGGING_LOGSTASH_HOST: logstash
+      JHIPSTER_LOGGING_LOGSTASH_PORT: '5000'
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx512m
+    ports:
+      - '127.0.0.1:${APP_PORT:-8080}:8080'
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /management/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          grep -q '"status":"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 20
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION:-9.2.3}
+    profiles: [elk]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: 'false'
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      node.store.allow_mmap: 'false'
+    ports:
+      - '127.0.0.1:9200:9200'
+    volumes:
+      - elastic-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s"']
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${ELASTIC_VERSION:-9.2.3}
+    profiles: [elk]
+    environment:
+      LS_JAVA_OPTS: -Xms256m -Xmx256m
+      XPACK_MONITORING_ENABLED: 'false'
+    volumes:
+      - ./docker/logstash/pipeline.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${ELASTIC_VERSION:-9.2.3}
+    profiles: [elk]
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - '127.0.0.1:5601:5601'
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  sonarqube:
+    image: sonarqube:community
+    profiles: [quality]
+    ports:
+      - '127.0.0.1:9000:9000'
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+      - sonar-extensions:/opt/sonarqube/extensions
+
+volumes:
+  postgres-data:
+  elastic-data:
+  sonar-data:
+  sonar-extensions:

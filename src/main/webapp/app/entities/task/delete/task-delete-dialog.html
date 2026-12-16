@@ -1,0 +1,24 @@
+@if (task) {
+  <form name="deleteForm" (ngSubmit)="confirmDelete(task.id)">
+    <div class="modal-header">
+      <h4 class="modal-title" data-cy="taskDeleteDialogHeading" jhiTranslate="entity.delete.title">Confirmar operación de borrado</h4>
+    </div>
+
+    <div class="modal-body">
+      <jhi-alert-error />
+      <p id="jhi-delete-task-heading" jhiTranslate="finalIsaApp.task.delete.question" [translateValues]="{ id: task.id }">
+        ¿Seguro que quiere eliminar Task {{ task.id }}?
+      </p>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" (click)="cancel()">
+        <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancelar</span>
+      </button>
+
+      <button id="jhi-confirm-delete-task" data-cy="entityConfirmDeleteButton" type="submit" class="btn btn-danger">
+        <fa-icon icon="times" />&nbsp;<span jhiTranslate="entity.action.delete">Eliminar</span>
+      </button>
+    </div>
+  </form>
+}

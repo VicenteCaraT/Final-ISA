@@ -1,0 +1,35 @@
+{
+  "name": "Final ISA \u2014 Java 21 / Node 24",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24.18.0"
+    },
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+  },
+  "remoteUser": "vscode",
+  "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
+  "workspaceFolder": "${localWorkspaceFolder}",
+  "forwardPorts": [4200, 8080, 5601, 9000],
+  "postCreateCommand": "npm ci && npx playwright install chromium",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "vmware.vscode-boot-dev-pack",
+        "angular.ng-template",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-playwright.playwright"
+      ]
+    }
+  },
+  "containerEnv": {
+    "SPRING_DATASOURCE_URL": "jdbc:postgresql://postgresql:5432/finalIsa",
+    "TESTCONTAINERS_HOST_OVERRIDE": "host.docker.internal"
+  },
+  "initializeCommand": "sh -c 'if [ ! -f .env ]; then cp .env.example .env; fi; docker compose up -d --wait postgresql'",
+  "runArgs": ["--network=final-isa_default", "--add-host=host.docker.internal:host-gateway"]
+}
