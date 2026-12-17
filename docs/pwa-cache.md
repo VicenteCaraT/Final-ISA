@@ -19,7 +19,7 @@ La configuración está en **`ngsw-config.json`**:
 
 `src/main/webapp/app/core/interceptor/offline.interceptor.ts` **no guarda ni devuelve copias de datos**. Agrega un parámetro `offlineScope` aleatorio y persistente durante la sesión a las consultas privadas, para que la caché de una sesión no se reutilice en otra. Comprueba la expiración del JWT para no utilizar la caché privada con una sesión expirada. Una petición sin token válido omite el worker mediante `ngsw-bypass`.
 
-`StateStorageService` cambia ese identificador en cada login/logout y limpia las entradas de la sesión anterior en la caché privada como mejor esfuerzo. El parámetro no contiene el JWT ni una contraseña. El backend sigue autenticando las peticiones que llegan a él; el navegador no valida credenciales nuevas offline.
+`StateStorageService` cambia ese identificador en cada login/logout. No abre, lee ni borra Cache Storage: el service worker gestiona la caché y su política de vencimiento y tamaño. Las respuestas de sesiones anteriores no se reutilizan por la nueva sesión y no se promete borrado físico inmediato al cerrar sesión. El parámetro no contiene el JWT ni una contraseña. El backend sigue autenticando las peticiones que llegan a él; el navegador no valida credenciales nuevas offline.
 
 `src/main/webapp/app/core/offline/offline-status.service.ts` solamente observa los eventos online/offline para mostrar el aviso y deshabilitar botones de escritura. El interceptor también rechaza escrituras offline: no las guarda para enviarlas después.
 

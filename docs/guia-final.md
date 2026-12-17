@@ -272,7 +272,7 @@ Cuando se publica un nuevo build, `ngsw.json` y los hashes permiten detectar una
 
 ### Consultas offline mediante el service worker
 
-La estrategia de los listados está en `dataGroups` de `ngsw-config.json`. Las respuestas GET se guardan en Cache Storage; no hay una base IndexedDB propia ni cola de cambios. `offline.interceptor.ts` solamente separa las consultas privadas mediante un identificador aleatorio por sesión, comprueba que el token no haya expirado y rechaza escrituras sin conexión. `offline-status.service.ts` muestra el estado de conectividad y permite deshabilitar botones. La caché la gestiona Angular Service Worker, no esos archivos TypeScript.
+La estrategia de los listados está en `dataGroups` de `ngsw-config.json`. Las respuestas GET se guardan en Cache Storage; no hay una base IndexedDB propia ni cola de cambios. `offline.interceptor.ts` solamente separa las consultas privadas mediante un identificador aleatorio por sesión, comprueba que el token no haya expirado y rechaza escrituras sin conexión. `offline-status.service.ts` muestra el estado de conectividad y permite deshabilitar botones. La caché la gestiona exclusivamente Angular Service Worker, no esos archivos TypeScript: no utilizan Cache API ni IndexedDB para guardar, recuperar o borrar respuestas.
 
 El detalle de archivos, configuración y prueba está en [pwa-cache.md](pwa-cache.md). No se utiliza Workbox.
 

@@ -38,30 +38,9 @@ export class StateStorageService {
   }
 
   clearAuthenticationToken(): void {
-    const oldScopes = [localStorage.getItem(this.offlineScopeKey), sessionStorage.getItem(this.offlineScopeKey)];
-    // Rotate the cache namespace on logout/login; old responses are not reused by the next session.
+    // A new login uses a fresh namespace. The worker alone handles cache storage and eviction.
     sessionStorage.removeItem(this.offlineScopeKey);
     localStorage.removeItem(this.offlineScopeKey);
-    // Best-effort cleanup of private worker-cache entries; keep versioned application assets.
-    if (typeof caches !== 'undefined') {
-      void caches
-        .keys()
-        .then(async names => {
-          for (const cacheName of names.filter(candidate => candidate.includes(':data:private-api:'))) {
-            const cache = await caches.open(cacheName);
-            await Promise.all(
-              (await cache.keys())
-                .filter(
-                  request =>
-                    oldScopes.includes(new URL(request.url).searchParams.get('offlineScope')) &&
-                    new URL(request.url).searchParams.has('offlineScope'),
-                )
-                .map(request => cache.delete(request)),
-            );
-          }
-        })
-        .catch(() => undefined);
-    }
     sessionStorage.removeItem(this.authenticationKey);
     localStorage.removeItem(this.authenticationKey);
   }
