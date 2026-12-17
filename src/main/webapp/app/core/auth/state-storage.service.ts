@@ -7,6 +7,7 @@ export class StateStorageService {
   private readonly previousUrlKey = 'previousUrl';
   private readonly authenticationKey = AUTHENTICATION_TOKEN_KEY;
   private readonly localeKey = 'locale';
+  private readonly offlineScopeKey = 'offline-cache-scope';
 
   storeUrl(url: string): void {
     sessionStorage.setItem(this.previousUrlKey, JSON.stringify(url));
@@ -29,7 +30,6 @@ export class StateStorageService {
     } else {
       sessionStorage.setItem(this.authenticationKey, authenticationToken);
     }
-    window.dispatchEvent(new Event('offline-session-changed'));
   }
 
   getAuthenticationToken(): string | null {
@@ -38,13 +38,42 @@ export class StateStorageService {
   }
 
   clearAuthenticationToken(): void {
-    // Cached private data must not survive logout or a new login.
-    Object.keys(localStorage)
-      .filter(key => key.startsWith('final-isa-offline:'))
-      .forEach(key => localStorage.removeItem(key));
+    const oldScopes = [localStorage.getItem(this.offlineScopeKey), sessionStorage.getItem(this.offlineScopeKey)];
+    // Rotate the cache namespace on logout/login; old responses are not reused by the next session.
+    sessionStorage.removeItem(this.offlineScopeKey);
+    localStorage.removeItem(this.offlineScopeKey);
+    // Best-effort cleanup of private worker-cache entries; keep versioned application assets.
+    if (typeof caches !== 'undefined') {
+      void caches
+        .keys()
+        .then(async names => {
+          for (const cacheName of names.filter(candidate => candidate.includes(':data:private-api:'))) {
+            const cache = await caches.open(cacheName);
+            await Promise.all(
+              (await cache.keys())
+                .filter(
+                  request =>
+                    oldScopes.includes(new URL(request.url).searchParams.get('offlineScope')) &&
+                    new URL(request.url).searchParams.has('offlineScope'),
+                )
+                .map(request => cache.delete(request)),
+            );
+          }
+        })
+        .catch(() => undefined);
+    }
     sessionStorage.removeItem(this.authenticationKey);
     localStorage.removeItem(this.authenticationKey);
-    window.dispatchEvent(new Event('offline-session-changed'));
+  }
+
+  getOfflineCacheScope(): string {
+    const target = localStorage.getItem(this.authenticationKey) ? localStorage : sessionStorage;
+    let scope = target.getItem(this.offlineScopeKey);
+    if (!scope) {
+      scope = crypto.randomUUID();
+      target.setItem(this.offlineScopeKey, scope);
+    }
+    return scope;
   }
 
   storeLocale(locale: string): void {

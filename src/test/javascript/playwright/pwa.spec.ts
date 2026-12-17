@@ -1,4 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, Page } from '@playwright/test';
+
+async function waitForWorker(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise<void>(resolve => navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true }));
+  });
+}
 
 test('PWA: service worker activo e interfaz disponible sin conexión', async ({ page, context }) => {
   await page.goto('/');
@@ -45,6 +53,7 @@ test('PWA: conserva sesión y listas previamente cargadas al recargar offline', 
     expect(taskResponse.ok()).toBeTruthy();
     taskId = (await taskResponse.json()).id;
     await page.goto('/login');
+    await waitForWorker(page);
     await page.getByTestId('username').fill('admin');
     await page.getByTestId('password').fill('admin');
     await page.getByTestId('submit').click();
@@ -66,9 +75,22 @@ test('PWA: conserva sesión y listas previamente cargadas al recargar offline', 
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByTestId('offline-banner')).toBeVisible();
+    await expect(page.getByTestId('entityCreateButton')).toBeDisabled();
     await expect(page.getByTestId('entityTable').filter({ hasText: title })).toBeVisible();
     await page.getByTestId('offline-banner').getByRole('link', { name: 'Proyectos' }).click();
     await expect(page.getByTestId('entityTable').filter({ hasText: name })).toBeVisible();
+    await expect(page.getByTestId('entityTable').filter({ hasText: name }).getByTestId('entityDeleteButton')).toBeDisabled();
+    await expect(page.getByTestId('entityTable').filter({ hasText: name }).getByTestId('entityEditButton')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    const cacheUrls = await page.evaluate(async () => {
+      const names = (await caches.keys()).filter(name => name.includes(':data:private-api:'));
+      const requests = await Promise.all(names.map(async name => (await (await caches.open(name)).keys()).map(request => request.url)));
+      return requests.flat();
+    });
+    expect(cacheUrls.some(url => url.includes('/api/projects'))).toBeTruthy();
+    expect(cacheUrls.some(url => url.includes('/api/tasks'))).toBeTruthy();
     await page.reload();
     await expect(page.getByTestId('entityTable').filter({ hasText: name })).toBeVisible();
     await context.setOffline(false);

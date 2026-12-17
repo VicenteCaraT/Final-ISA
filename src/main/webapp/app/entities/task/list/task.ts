@@ -1,3 +1,4 @@
+import { OfflineStatusService } from 'app/core/offline/offline-status.service';
 import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
@@ -20,6 +21,8 @@ import { ITask } from '../task.model';
   imports: [RouterLink, FontAwesomeModule, AlertError, Alert, SortDirective, SortByDirective, TranslateDirective],
 })
 export class Task {
+  readonly offline = inject(OfflineStatusService);
+
   readonly tasks = signal<ITask[]>([]);
 
   sortState = sortStateSignal({});

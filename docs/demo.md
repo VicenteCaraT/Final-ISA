@@ -8,7 +8,7 @@ Preparar antes: Docker activo, `.env` creado, imagen construida y dependencias n
 4. Intentar borrar el proyecto: debe informar que tiene tareas. Borrar la tarea y luego el proyecto para mostrar la operación válida.
 5. Mostrar los tests de `ProjectServiceTest` y `ProjectResourceIT`, los reportes de tests y `target/site/jacoco/index.html`.
 6. Ejecutar `npm run e2e:cypress:demo` y `npm run e2e:playwright`; explicar datos independientes y limpieza.
-7. Mostrar manifest y service worker, esperar la caché inicial, instalar la PWA, cargar ambas listas con sesión iniciada y recargar sin conexión para mostrar los datos guardados. Crear un proyecto y tarea sin conexión, editar o eliminar, recargar para mostrar la cola en IndexedDB y reconectar para demostrar la sincronización. Ver `offline-sync.md`. Volver a habilitar la red.
+7. Mostrar manifest, service worker y `dataGroups` de `ngsw-config.json`. Esperar que el worker controle la página, cargar ambas listas con sesión iniciada y recargar sin conexión. Mostrar las respuestas en Cache Storage y los botones de escritura deshabilitados. Volver a habilitar la red. Ver `pwa-cache.md`.
 8. Mostrar el workflow de GitHub Actions y, cuando esté subido y ejecutado, su resultado y artifacts.
 9. Activar ELK con el comando del README, crear un proyecto y encontrar `project_created` en Discover usando la vista `final-isa-*`.
 10. Explicar la tabla de los 12 factores con ejemplos: variables externas, base independiente, stdout y separación de compilación/ejecución.

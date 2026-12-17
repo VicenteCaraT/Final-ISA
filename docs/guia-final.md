@@ -238,7 +238,7 @@ Las rutas `/api/admin/**` requieren autoridad de administrador y las rutas de ne
 
 La aplicación utiliza **`@angular/service-worker`**. **No se utilizó Workbox**, ni existe una configuración propia de Workbox: el worker y su manifiesto de recursos se generan con las herramientas de Angular.
 
-Una PWA sigue siendo una aplicación web. El manifest aporta metadatos de instalación y el service worker permite interceptar peticiones y servir recursos de su caché. La interfaz se puede instalar y cargar después de una visita inicial sin conexión; se agregó edición y sincronización mediante IndexedDB y una cola propia, documentada en [offline-sync.md](offline-sync.md).
+Una PWA sigue siendo una aplicación web. El manifest aporta metadatos de instalación y el service worker permite interceptar peticiones y servir recursos de su caché. La interfaz se puede instalar y cargar después de una visita inicial sin conexión; las listas previamente consultadas se cachean mediante el service worker. Crear, editar y eliminar requieren conexión. Ver [pwa-cache.md](pwa-cache.md).
 
 ### Dónde está cada pieza
 
@@ -264,17 +264,17 @@ En `ngsw-config.json`:
 - El grupo `app` usa `installMode: prefetch`: descarga el HTML, manifest, CSS y JavaScript indicados para preparar la aplicación.
 - El grupo `assets` usa instalación `lazy`: guarda sus recursos cuando se solicitan. Para una versión nueva tiene `updateMode: prefetch` sobre recursos previamente cacheados que corresponda actualizar.
 - `navigationUrls` excluye `/api/**`, `/management/**`, `/swagger-ui/**` y rutas con apariencia de archivo.
-- No se definieron `dataGroups` para guardar respuestas de la API. Los datos y las operaciones offline se resuelven en Angular mediante IndexedDB y un interceptor, no mediante dataGroups.
+- `dataGroups.private-api` cachea respuestas GET de cuenta, proyectos y tareas con `freshness`: red primero y caché si falla la conexión, con timeout de 3 segundos, vencimiento de un día y máximo de cien respuestas.
 
 La caché HTTP del navegador, configurada por encabezados del servidor, y la caché administrada por el service worker son mecanismos distintos. `StaticResourcesWebConfiguration` participa en la primera; `ngsw-config.json` gobierna la segunda.
 
-Cuando se publica un nuevo build, `ngsw.json` y los hashes permiten detectar una nueva versión. No se agregó una interfaz propia con `SwUpdate` para avisar o forzar una actualización. No se agregaron push notifications ni la API Background Sync. Los datos y operaciones pendientes sí se guardan en IndexedDB, mediante la implementación propia que se explica a continuación.
+Cuando se publica un nuevo build, `ngsw.json` y los hashes permiten detectar una nueva versión. No se agregó una interfaz propia con `SwUpdate` para avisar o forzar una actualización. No se agregaron push notifications, Background Sync ni escrituras offline. Los datos consultados se conservan en Cache Storage mediante el service worker.
 
-### Datos y sincronización offline
+### Consultas offline mediante el service worker
 
-La implementación actual utiliza **IndexedDB** y una cola persistente por usuario, no localStorage para los datos de dominio. Permite consultar, crear, editar y eliminar; cuando vuelve la conexión envía los cambios al endpoint autenticado `/api/offline-sync`. El servidor guarda acuses por UUID para evitar duplicados y comprueba la copia base del registro para detectar conflictos. Los pendientes se conservan si se pierde la red, expira la sesión o se rechaza una operación. La cola no se borra al cerrar sesión: se recupera al iniciar otra con el mismo usuario.
+La estrategia de los listados está en `dataGroups` de `ngsw-config.json`. Las respuestas GET se guardan en Cache Storage; no hay una base IndexedDB propia ni cola de cambios. `offline.interceptor.ts` solamente separa las consultas privadas mediante un identificador aleatorio por sesión, comprueba que el token no haya expirado y rechaza escrituras sin conexión. `offline-status.service.ts` muestra el estado de conectividad y permite deshabilitar botones. La caché la gestiona Angular Service Worker, no esos archivos TypeScript.
 
-Los archivos, el modelo de datos, las reglas y la demostración están detallados en [offline-sync.md](offline-sync.md). El service worker conserva los archivos de Angular; IndexedDB conserva datos y operaciones. Esta sincronización no utiliza Workbox ni Background Sync y requiere la aplicación abierta.
+El detalle de archivos, configuración y prueba está en [pwa-cache.md](pwa-cache.md). No se utiliza Workbox.
 
 ### Cómo mostrarlo
 
@@ -399,7 +399,7 @@ Mostrar [pwa.spec.ts](../src/test/javascript/playwright/pwa.spec.ts).
 
 Comprueba el enlace al manifest, espera un service worker que controle la página y la caché inicial definida por `ngsw.json`. Después corta la conexión con `context.setOffline(true)`, recarga y comprueba que reaparezcan el layout y el título. Finalmente reactiva la conexión.
 
-Un test adicional inicia sesión, carga ambas listas, desconecta, recarga y comprueba que la sesión y las listas sigan disponibles. La edición y sincronización se prueban en `offline-sync.spec.ts`. No instala la aplicación mediante el menú del sistema operativo.
+Un test adicional inicia sesión, carga ambas listas, desconecta, recarga y comprueba que la sesión y las listas sigan disponibles. También se comprueba que los botones de escritura estén deshabilitados offline y que las respuestas estén en Cache Storage. No instala la aplicación mediante el menú del sistema operativo.
 
 ```bash
 npx playwright install --with-deps chromium
@@ -691,7 +691,7 @@ La explicación completa está en [12-factores.md](12-factores.md). Para la defe
 | Logs                     | Salida stdout y envío opcional a ELK sin depender de archivos locales de negocio.                                                          |
 | Procesos administrativos | Migraciones Liquibase y comandos puntuales de prueba, análisis o mantenimiento.                                                            |
 
-No se agregó un sistema propio de releases, balanceador, Kubernetes ni despliegue en nube. La sincronización offline es propia y requiere la aplicación abierta. No hay notificaciones push, auditoría transaccional garantizada ni aislamiento de proyectos por propietario. Es preferible explicar este alcance con precisión a atribuirle funcionalidades que no están en el código.
+No se agregó un sistema propio de releases, balanceador, Kubernetes ni despliegue en nube. No se implementó sincronización ni edición offline. No hay notificaciones push, auditoría transaccional garantizada ni aislamiento de proyectos por propietario. Es preferible explicar este alcance con precisión a atribuirle funcionalidades que no están en el código.
 
 ## 15. Preguntas típicas del final
 
@@ -745,7 +745,7 @@ No. Se utilizó `@angular/service-worker`, registrado en `app.config.ts`, y Angu
 
 ### ¿Funciona toda la aplicación sin Internet?
 
-Se puede recargar la interfaz cacheada después de la preparación inicial. Se pueden consultar las listas previamente cargadas mediante una copia local por usuario. También se pueden crear, editar y borrar registros: se guardan operaciones en IndexedDB y se sincronizan al reconectar. Iniciar una sesión nueva sí requiere conexión.
+Se puede recargar la interfaz cacheada después de la preparación inicial. Se pueden consultar las listas previamente cargadas mediante una copia local por usuario. Crear, editar, borrar e iniciar una sesión nueva requieren conexión. Las consultas se sirven desde las respuestas GET guardadas por el service worker.
 
 ### ¿Por qué no aparece el worker con npm start?
 

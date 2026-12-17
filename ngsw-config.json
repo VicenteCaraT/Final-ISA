@@ -18,5 +18,20 @@
       }
     }
   ],
-  "navigationUrls": ["/**", "!/**/*.*", "!/api/**", "!/management/**", "!/swagger-ui/**"]
+  "navigationUrls": ["/**", "!/**/*.*", "!/api/**", "!/management/**", "!/swagger-ui/**"],
+  "dataGroups": [
+    {
+      "name": "private-api",
+      "urls": ["/api/account", "/api/projects", "/api/tasks"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 100,
+        "maxAge": "1d",
+        "timeout": "3s"
+      },
+      "cacheQueryOptions": {
+        "ignoreSearch": false
+      }
+    }
+  ]
 }

@@ -1,3 +1,4 @@
+import { OfflineStatusService } from 'app/core/offline/offline-status.service';
 import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
@@ -20,6 +21,8 @@ import { ProjectService } from '../service/project.service';
   imports: [RouterLink, FontAwesomeModule, AlertError, Alert, SortDirective, SortByDirective, TranslateDirective],
 })
 export class Project {
+  readonly offline = inject(OfflineStatusService);
+
   readonly projects = signal<IProject[]>([]);
 
   sortState = sortStateSignal({});

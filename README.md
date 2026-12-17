@@ -76,11 +76,13 @@ El service worker se genera y registra **en producción**. `npm start` usa desar
 2. Esperar a que termine la descarga inicial; comprobar Manifest y Service Workers en DevTools → Application.
 3. Instalar desde el menú del navegador, cuando esté disponible.
 4. Iniciar sesión y visitar los listados de proyectos y tareas con conexión.
-5. Activar Offline en DevTools y recargar: la interfaz y las listas previamente cargadas permanecen disponibles. Se muestra un aviso offline. Crear, editar o eliminar agrega operaciones a una cola persistente; al reconectar se envían al servidor.
+5. Activar Offline en DevTools y recargar: la interfaz y las listas previamente cargadas permanecen disponibles. Se muestra un aviso de solo lectura. Crear, editar y eliminar requieren conexión.
 
-El service worker almacena los archivos de la interfaz. Los datos y una cola de creaciones, ediciones y eliminaciones se guardan en **IndexedDB**, separados por usuario. Con una sesión previamente iniciada y un token vigente se puede trabajar offline; al volver la conexión la aplicación envía los cambios en orden, reasigna los IDs temporales y retira cada operación confirmada. Si detecta un conflicto o un rechazo del servidor, conserva los pendientes y muestra el problema. Ver [la explicación y demostración de sincronización](docs/offline-sync.md).
+El service worker guarda la interfaz mediante `assetGroups` y las respuestas de consulta mediante `dataGroups` en `ngsw-config.json`. El grupo `private-api` utiliza `freshness` (red primero y caché de respaldo), timeout de 3 segundos, vencimiento de un día y máximo de cien respuestas. Incluye cuenta, proyectos y tareas para conservar la navegación con una sesión ya iniciada y un JWT vigente.
 
-La cola persiste al recargar o cerrar sesión y se recupera al volver a entrar con el mismo usuario. La sincronización requiere la aplicación abierta y una sesión válida; no utiliza Workbox ni Background Sync. Los datos locales no están cifrados y limpiar los datos del navegador elimina pendientes no enviados.
+Un identificador aleatorio por sesión separa las respuestas privadas entre logins. Los botones de creación, edición y eliminación se deshabilitan sin conexión. **No hay escritura ni sincronización offline, cola ni IndexedDB propia activa.** Ver [la estrategia de caché y demostración](docs/pwa-cache.md).
+
+Después de actualizar, esperar a que el nuevo worker controle la página y cargar ambas listas con conexión antes de probar Offline. Fuera de localhost se requiere HTTPS.
 
 ## Logs con ELK
 

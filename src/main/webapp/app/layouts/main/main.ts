@@ -5,7 +5,7 @@ import { LangChangeEvent, TranslateService } from '@ngx-translate/core';
 import dayjs from 'dayjs/esm';
 
 import { AccountService } from 'app/core/auth';
-import { OfflineDataService } from 'app/core/offline/offline-data.service';
+import { OfflineStatusService } from 'app/core/offline/offline-status.service';
 import Footer from '../footer/footer';
 import PageRibbon from '../profiles/page-ribbon';
 
@@ -15,7 +15,7 @@ import PageRibbon from '../profiles/page-ribbon';
   imports: [RouterLink, RouterOutlet, Footer, PageRibbon],
 })
 export default class Main implements OnInit {
-  readonly offline = inject(OfflineDataService);
+  readonly offline = inject(OfflineStatusService);
 
   private readonly renderer: Renderer2;
   private readonly htmlElement: HTMLElement;
