@@ -24,3 +24,24 @@ La evidencia visual de ELK está en [evidencias/kibana.png](evidencias/kibana.pn
 Para repetir la validación del flujo desde el Dev Container contra el despliegue Docker, usar `E2E_BASE_URL=http://final-isa-app-1:8080 npx playwright test project-task.spec.ts`. El test PWA debe ejecutarse desde localhost o HTTPS para disponer de un contexto seguro.
 
 La instalación manual de la PWA desde el menú de Chrome no está automatizada; sí están verificados el manifest, el registro del service worker y la recarga de la interfaz sin conexión.
+
+## Ampliación del 17 de diciembre: lectura offline
+
+Se agregó una copia local por usuario de la identidad y las listas de proyectos y tareas consultadas. El interceptor usa esa copia ante fallos de red, con un JWT existente y no expirado; no sustituye respuestas 401/403. Las peticiones GET correspondientes omiten el manejo del service worker mediante `ngsw-bypass` para recibir el fallo de red directamente. Al cerrar sesión o iniciar otra se elimina la copia privada. No se agregó edición ni sincronización offline.
+
+Validación: lint correcto, 389 tests frontend correctos y tres tests Playwright correctos sobre Docker. El nuevo E2E inicia sesión, carga ambas listas, desconecta, recarga y verifica las listas y el aviso offline; después vuelve a conectar. La imagen de la aplicación se reconstruyó y se dejó ejecutándose con ELK habilitado. Esta verificación corresponde a la ejecución local; no es una nueva ejecución remota de Actions.
+
+## Ampliación del 17 de diciembre: escritura offline y sincronización
+
+Este apartado reemplaza el alcance de solo lectura de la etapa anterior. Los datos y la cola se guardan ahora en IndexedDB, separados por usuario. Se pueden crear, editar y borrar proyectos/tareas offline; al reconectar se envían en orden al endpoint autenticado `/api/offline-sync`. El servidor guarda acuses persistentes por UUID para evitar duplicados al reintentar y compara la copia base para detener conflictos. La cola permanece disponible para el mismo usuario tras volver a iniciar sesión.
+
+Validación local de esta ampliación:
+
+- Lint y formato correctos.
+- 393 tests frontend correctos, incluidos diez tests de IndexedDB, persistencia de cola, IDs temporales, reintentos, conflictos, aislamiento, cambio de sesión y almacenamiento fallido.
+- 51 tests unitarios Java y 155 de integración correctos; cero violaciones Checkstyle. Incluyen seis tests nuevos de sincronización sobre PostgreSQL.
+- Cypress: flujo principal correcto sobre Docker.
+- Playwright: los cinco escenarios correctos sobre la imagen final. Incluyen crear proyecto y tarea offline, editar, borrar, recargar, sincronizar relaciones y comprobar persistencia en el servidor, además de un conflicto que no sobrescribe los cambios remotos.
+- Imagen Docker reconstruida y aplicación saludable, con ELK habilitado.
+
+Ver [offline-sync.md](offline-sync.md) para recorrer archivos y repetir la demostración. La sincronización requiere la aplicación abierta, una sesión válida y conexión al backend. No se usa Workbox ni Background Sync. Los acuses no tienen política automática de purga y los endpoints CRUD online conservan su política previa de concurrencia.

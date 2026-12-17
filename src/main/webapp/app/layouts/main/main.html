@@ -5,6 +5,34 @@
 </div>
 
 <div class="container-fluid">
+  @if (offline.disconnected()) {
+    <div class="alert alert-warning" role="status" data-cy="offline-banner">
+      Sin conexión: podés consultar, crear, editar y eliminar. Los cambios se guardan en este dispositivo y quedan pendientes de enviar.
+      <a routerLink="/project">Proyectos</a> · <a routerLink="/task">Tareas</a>
+    </div>
+  }
+  @if (offline.pending() || offline.syncing()) {
+    <div class="alert alert-info" role="status" data-cy="sync-status">
+      {{ offline.pending() }} operación(es) pendiente(s).
+      @if (offline.syncing()) {
+        <span>Sincronizando…</span>
+      }
+      <button class="btn btn-sm btn-primary ms-2" data-cy="sync-button" [disabled]="offline.syncing()" (click)="offline.sync()">
+        Sincronizar
+      </button>
+      <button
+        class="btn btn-sm btn-outline-danger ms-2"
+        data-cy="discard-button"
+        [disabled]="offline.syncing()"
+        (click)="offline.discard()"
+      >
+        Descartar pendientes
+      </button>
+    </div>
+  }
+  @if (offline.message()) {
+    <div class="alert alert-info" role="status" data-cy="sync-message">{{ offline.message() }}</div>
+  }
   <div class="card jh-card">
     <router-outlet />
   </div>

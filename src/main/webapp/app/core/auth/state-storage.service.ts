@@ -29,6 +29,7 @@ export class StateStorageService {
     } else {
       sessionStorage.setItem(this.authenticationKey, authenticationToken);
     }
+    window.dispatchEvent(new Event('offline-session-changed'));
   }
 
   getAuthenticationToken(): string | null {
@@ -37,8 +38,13 @@ export class StateStorageService {
   }
 
   clearAuthenticationToken(): void {
+    // Cached private data must not survive logout or a new login.
+    Object.keys(localStorage)
+      .filter(key => key.startsWith('final-isa-offline:'))
+      .forEach(key => localStorage.removeItem(key));
     sessionStorage.removeItem(this.authenticationKey);
     localStorage.removeItem(this.authenticationKey);
+    window.dispatchEvent(new Event('offline-session-changed'));
   }
 
   storeLocale(locale: string): void {

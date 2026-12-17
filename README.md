@@ -75,9 +75,12 @@ El service worker se genera y registra **en producción**. `npm start` usa desar
 1. Arrancar la aplicación con Docker y abrirla en Chrome o Chromium desde `localhost:8080`.
 2. Esperar a que termine la descarga inicial; comprobar Manifest y Service Workers en DevTools → Application.
 3. Instalar desde el menú del navegador, cuando esté disponible.
-4. Activar Offline en DevTools y recargar: la interfaz permanece disponible.
+4. Iniciar sesión y visitar los listados de proyectos y tareas con conexión.
+5. Activar Offline en DevTools y recargar: la interfaz y las listas previamente cargadas permanecen disponibles. Se muestra un aviso offline. Crear, editar o eliminar agrega operaciones a una cola persistente; al reconectar se envían al servidor.
 
-Se almacenan los archivos de la interfaz; las respuestas privadas de `/api` y las operaciones de edición no se cachean. No hay edición ni sincronización offline. Fuera de localhost, el navegador requiere HTTPS para el service worker. La prueba Playwright espera a que la caché inicial esté completa antes de desconectar.
+El service worker almacena los archivos de la interfaz. Los datos y una cola de creaciones, ediciones y eliminaciones se guardan en **IndexedDB**, separados por usuario. Con una sesión previamente iniciada y un token vigente se puede trabajar offline; al volver la conexión la aplicación envía los cambios en orden, reasigna los IDs temporales y retira cada operación confirmada. Si detecta un conflicto o un rechazo del servidor, conserva los pendientes y muestra el problema. Ver [la explicación y demostración de sincronización](docs/offline-sync.md).
+
+La cola persiste al recargar o cerrar sesión y se recupera al volver a entrar con el mismo usuario. La sincronización requiere la aplicación abierta y una sesión válida; no utiliza Workbox ni Background Sync. Los datos locales no están cifrados y limpiar los datos del navegador elimina pendientes no enviados.
 
 ## Logs con ELK
 
@@ -124,5 +127,7 @@ export SONAR_TOKEN='token-creado-en-sonarqube'
 El análisis utiliza `sonar-project.properties` y los XML de JaCoCo. El token no se guarda en el repositorio. SonarQube no bloquea el desarrollo ni CI.
 
 ## Entrega y demostración
+
+Para estudiar y defender el código, ver la **[guía completa del final](docs/guia-final.md)**: arquitectura, Angular, JWT, PWA, tests, ELK, Docker, CI y preguntas frecuentes.
 
 Ver [docs/12-factores.md](docs/12-factores.md), [docs/demo.md](docs/demo.md) y [docs/verificacion.md](docs/verificacion.md).
