@@ -1,26 +1,37 @@
 # Verificación de la implementación
 
-Verificación local realizada el **16 de diciembre de 2026**. No confundir estas verificaciones con una ejecución remota de GitHub Actions.
+El alcance actual es **PWA con consultas offline de solo lectura**. Se retiró la ampliación de creación, edición, borrado y sincronización offline. La guía vigente es [pwa-cache.md](pwa-cache.md).
 
-| Comprobación               | Resultado                                                                                                                            |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Frontend de producción     | `npm run build`: compilación correcta y generación de `ngsw.json` y `ngsw-worker.js`.                                                |
-| Lint frontend              | `npm run lint`: correcto.                                                                                                            |
-| Tests frontend             | `npm run test:unit`: 74 archivos, 383 tests correctos. Cobertura de líneas: 56,94 %.                                                 |
-| Backend completo           | Maven `verify` con Java 21: 51 tests unitarios y 149 de integración correctos; cero violaciones Checkstyle.                          |
-| Cobertura JaCoCo           | Reportes HTML/XML generados: líneas de unitarios 25,6 %, integración 79,0 %. Son reportes separados, no se suman porcentajes.        |
-| Regla de negocio           | Verificada con Mockito, HTTP/PostgreSQL y Playwright; no se elimina un proyecto con tareas y la API devuelve 400.                    |
-| Docker                     | Imagen construida desde cero con frontend y backend; aplicación y PostgreSQL saludables con Compose.                                 |
-| Cypress sobre Docker       | Escenario completo correcto, con creación, edición a HECHA y limpieza.                                                               |
-| Playwright sobre Docker    | Dos tests correctos: flujo de negocio y recarga offline de la PWA.                                                                   |
-| Dev Container              | Construcción, arranque y postCreate completados; Java 21, Node 24.18.0 y acceso al Docker del host verificados.                      |
-| Navegador en Dev Container | Playwright ejecutó correctamente el flujo funcional contra la aplicación Docker por su red interna.                                  |
-| ELK                        | Elasticsearch, Logstash y Kibana ejecutados como contenedores Docker; eventos reales de aplicación indexados y visibles en Discover. |
-| SonarQube                  | Configuración y comando de análisis disponibles; análisis no ejecutado, por ser opcional.                                            |
-| GitHub Actions             | Workflow implementado; su estado remoto debe comprobarse en GitHub después de subir los cambios.                                     |
+## Comprobaciones de la versión actual
 
-La evidencia visual de ELK está en [evidencias/kibana.png](evidencias/kibana.png). Los reportes ejecutables y de cobertura se generan en `target/`, que no se versiona.
+- La interfaz se cachea con `assetGroups` y las consultas de cuenta, proyectos y tareas con `dataGroups.private-api` en `ngsw-config.json`.
+- La política de datos es `freshness`: red primero, timeout de 3 segundos, máximo de cien respuestas y vencimiento de un día.
+- Cada login utiliza un identificador de caché distinto. Un token expirado no habilita consultas privadas cacheadas.
+- Crear, editar y eliminar requieren conexión. Los botones se deshabilitan offline y el interceptor rechaza esas peticiones sin confirmarlas ni guardarlas.
+- No queda una cola ni un endpoint de sincronización. La migración conserva el historial y elimina únicamente la tabla técnica de acuses de la versión anterior.
 
-Para repetir la validación del flujo desde el Dev Container contra el despliegue Docker, usar `E2E_BASE_URL=http://final-isa-app-1:8080 npx playwright test project-task.spec.ts`. El test PWA debe ejecutarse desde localhost o HTTPS para disponer de un contexto seguro.
+Verificación local del 17 de diciembre de 2026:
 
-La instalación manual de la PWA desde el menú de Chrome no está automatizada; sí están verificados el manifest, el registro del service worker y la recarga de la interfaz sin conexión.
+- Lint y formato correctos; 389 tests frontend correctos.
+- Maven `clean verify`: 51 unitarios Java y 149 de integración correctos; cero violaciones Checkstyle.
+- Cypress: escenario de demostración correcto.
+- Playwright: tres escenarios correctos, incluidos consulta offline de ambas listas desde Cache Storage y bloqueo de controles de escritura.
+- Imagen Docker reconstruida y aplicación saludable.
+
+Los reportes se generan en `target/`, que no se versiona.
+
+## Herramientas y evidencia
+
+| Comprobación   | Evidencia                                                                                             |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
+| Frontend       | `npm run lint`, `npm run test:unit`, build de producción.                                             |
+| Backend        | Maven `clean verify` con Java 21; unitarios, integración en Testcontainers y Checkstyle.              |
+| Cobertura Java | HTML/XML en `target/site/jacoco/` y `target/site/jacoco-it/`.                                         |
+| Cypress        | Spec de demostración del flujo online sobre la aplicación real.                                       |
+| Playwright     | Flujo de negocio, interfaz offline y consultas en Cache Storage con escrituras deshabilitadas.        |
+| Docker         | Construcción desde el Dockerfile y healthchecks de aplicación y PostgreSQL.                           |
+| ELK            | Contenedores Elasticsearch, Logstash y Kibana; [captura de eventos reales](evidencias/kibana.png).    |
+| Dev Container  | Entorno construido e iniciado; Java, Node, Docker y Playwright verificados en la implementación base. |
+| SonarQube      | Configurado como opcional; análisis no ejecutado.                                                     |
+
+La instalación manual de la PWA desde el menú del navegador no está automatizada. El test offline usa el build de producción y espera a que el worker controle la página antes de cargar las consultas.

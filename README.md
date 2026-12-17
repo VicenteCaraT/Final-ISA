@@ -75,9 +75,14 @@ El service worker se genera y registra **en producción**. `npm start` usa desar
 1. Arrancar la aplicación con Docker y abrirla en Chrome o Chromium desde `localhost:8080`.
 2. Esperar a que termine la descarga inicial; comprobar Manifest y Service Workers en DevTools → Application.
 3. Instalar desde el menú del navegador, cuando esté disponible.
-4. Activar Offline en DevTools y recargar: la interfaz permanece disponible.
+4. Iniciar sesión y visitar los listados de proyectos y tareas con conexión.
+5. Activar Offline en DevTools y recargar: la interfaz y las listas previamente cargadas permanecen disponibles. Se muestra un aviso de solo lectura. Crear, editar y eliminar requieren conexión.
 
-Se almacenan los archivos de la interfaz; las respuestas privadas de `/api` y las operaciones de edición no se cachean. No hay edición ni sincronización offline. Fuera de localhost, el navegador requiere HTTPS para el service worker. La prueba Playwright espera a que la caché inicial esté completa antes de desconectar.
+El service worker guarda la interfaz mediante `assetGroups` y las respuestas de consulta mediante `dataGroups` en `ngsw-config.json`. El grupo `private-api` utiliza `freshness` (red primero y caché de respaldo), timeout de 3 segundos, vencimiento de un día y máximo de cien respuestas. Incluye cuenta, proyectos y tareas para conservar la navegación con una sesión ya iniciada y un JWT vigente.
+
+Un identificador aleatorio por sesión separa las respuestas privadas entre logins. Los botones de creación, edición y eliminación se deshabilitan sin conexión. **No hay escritura ni sincronización offline, cola ni IndexedDB propia activa.** Ver [la estrategia de caché y demostración](docs/pwa-cache.md).
+
+Después de actualizar, esperar a que el nuevo worker controle la página y cargar ambas listas con conexión antes de probar Offline. Fuera de localhost se requiere HTTPS.
 
 ## Logs con ELK
 
@@ -124,5 +129,7 @@ export SONAR_TOKEN='token-creado-en-sonarqube'
 El análisis utiliza `sonar-project.properties` y los XML de JaCoCo. El token no se guarda en el repositorio. SonarQube no bloquea el desarrollo ni CI.
 
 ## Entrega y demostración
+
+Para estudiar y defender el código, ver la **[guía completa del final](docs/guia-final.md)**: arquitectura, Angular, JWT, PWA, tests, ELK, Docker, CI y preguntas frecuentes.
 
 Ver [docs/12-factores.md](docs/12-factores.md), [docs/demo.md](docs/demo.md) y [docs/verificacion.md](docs/verificacion.md).

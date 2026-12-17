@@ -21,6 +21,8 @@ import { authInterceptor } from 'app/core/interceptor/auth.interceptor';
 import { errorHandlerInterceptor } from 'app/core/interceptor/error-handler.interceptor';
 import { notificationInterceptor } from 'app/core/interceptor/notification.interceptor';
 
+import { offlineInterceptor } from 'app/core/interceptor/offline.interceptor';
+
 import './config/dayjs';
 import { provideTranslation } from 'app/shared/language';
 
@@ -55,7 +57,9 @@ export const appConfig: ApplicationConfig = {
       enabled: !environment.DEBUG_INFO_ENABLED,
       registrationStrategy: 'registerImmediately',
     }),
-    provideHttpClient(withInterceptors([authInterceptor, authExpiredInterceptor, errorHandlerInterceptor, notificationInterceptor])),
+    provideHttpClient(
+      withInterceptors([authInterceptor, authExpiredInterceptor, errorHandlerInterceptor, notificationInterceptor, offlineInterceptor]),
+    ),
     Title,
     { provide: LOCALE_ID, useValue: 'es' },
     { provide: NgbDateAdapter, useClass: NgbDateDayjsAdapter },

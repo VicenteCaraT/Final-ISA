@@ -1,3 +1,4 @@
+import { OfflineStatusService } from 'app/core/offline/offline-status.service';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -18,6 +19,8 @@ import { ProjectFormGroup, ProjectFormService } from './project-form.service';
   imports: [TranslateDirective, FontAwesomeModule, AlertError, ReactiveFormsModule],
 })
 export class ProjectUpdate implements OnInit {
+  readonly offline = inject(OfflineStatusService);
+
   readonly isSaving = signal(false);
   project: IProject | null = null;
 

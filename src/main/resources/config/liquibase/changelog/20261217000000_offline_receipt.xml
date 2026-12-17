@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+  <changeSet id="20261217000000" author="finalisa">
+    <createTable tableName="offline_receipt">
+      <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+      <column name="user_login" type="varchar(50)"><constraints nullable="false"/></column>
+      <column name="request_json" type="text"><constraints nullable="false"/></column>
+      <column name="response_json" type="text"><constraints nullable="false"/></column>
+    </createTable>
+  </changeSet>
+</databaseChangeLog>

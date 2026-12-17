@@ -1,3 +1,4 @@
+import { OfflineStatusService } from 'app/core/offline/offline-status.service';
 import { HttpResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -23,6 +24,8 @@ import { TaskFormGroup, TaskFormService } from './task-form.service';
   imports: [TranslateDirective, TranslatePipe, FontAwesomeModule, AlertError, ReactiveFormsModule],
 })
 export class TaskUpdate implements OnInit {
+  readonly offline = inject(OfflineStatusService);
+
   readonly isSaving = signal(false);
   task: ITask | null = null;
   taskStatusValues = Object.keys(TaskStatus);

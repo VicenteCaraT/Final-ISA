@@ -5,6 +5,12 @@
 </div>
 
 <div class="container-fluid">
+  @if (offline.disconnected()) {
+    <div class="alert alert-warning" role="status" data-cy="offline-banner">
+      Sin conexión: podés consultar las listas previamente cargadas. Crear, editar y eliminar requieren conexión.
+      <a routerLink="/project">Proyectos</a> · <a routerLink="/task">Tareas</a>
+    </div>
+  }
   <div class="card jh-card">
     <router-outlet />
   </div>

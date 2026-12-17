@@ -1,19 +1,22 @@
 import { Component, DOCUMENT, OnInit, Renderer2, RendererFactory2, inject } from '@angular/core';
-import { Router, RouterOutlet, TitleStrategy } from '@angular/router';
+import { Router, RouterLink, RouterOutlet, TitleStrategy } from '@angular/router';
 
 import { LangChangeEvent, TranslateService } from '@ngx-translate/core';
 import dayjs from 'dayjs/esm';
 
 import { AccountService } from 'app/core/auth';
+import { OfflineStatusService } from 'app/core/offline/offline-status.service';
 import Footer from '../footer/footer';
 import PageRibbon from '../profiles/page-ribbon';
 
 @Component({
   selector: 'jhi-main',
   templateUrl: './main.html',
-  imports: [RouterOutlet, Footer, PageRibbon],
+  imports: [RouterLink, RouterOutlet, Footer, PageRibbon],
 })
 export default class Main implements OnInit {
+  readonly offline = inject(OfflineStatusService);
+
   private readonly renderer: Renderer2;
   private readonly htmlElement: HTMLElement;
 

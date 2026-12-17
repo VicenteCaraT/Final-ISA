@@ -11,6 +11,7 @@
       <button
         id="jh-create-entity"
         data-cy="entityCreateButton"
+        [disabled]="offline.disconnected()"
         class="btn btn-primary jh-create-entity create-project"
         [routerLink]="['/project/new']"
       >
@@ -69,12 +70,24 @@
                     <span class="d-none d-md-inline" jhiTranslate="entity.action.view">Vista</span>
                   </a>
 
-                  <a [routerLink]="['/project', project.id, 'edit']" class="btn btn-primary btn-sm" data-cy="entityEditButton">
+                  <a
+                    [routerLink]="offline.disconnected() ? null : ['/project', project.id, 'edit']"
+                    [class.disabled]="offline.disconnected()"
+                    [attr.aria-disabled]="offline.disconnected()"
+                    class="btn btn-primary btn-sm"
+                    data-cy="entityEditButton"
+                  >
                     <fa-icon icon="pencil-alt" />
                     <span class="d-none d-md-inline" jhiTranslate="entity.action.edit">Editar</span>
                   </a>
 
-                  <button type="button" (click)="delete(project)" class="btn btn-danger btn-sm" data-cy="entityDeleteButton">
+                  <button
+                    type="button"
+                    (click)="delete(project)"
+                    class="btn btn-danger btn-sm"
+                    data-cy="entityDeleteButton"
+                    [disabled]="offline.disconnected()"
+                  >
                     <fa-icon icon="times" />
                     <span class="d-none d-md-inline" jhiTranslate="entity.action.delete">Eliminar</span>
                   </button>
